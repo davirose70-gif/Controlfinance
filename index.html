@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Finanças App</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #0f172a; color: #f8fafc; margin: 0; padding: 20px; display: flex; flex-direction: column; align-items: center; }
+        .container { width: 100%; max-width: 450px; }
+        
+        /* Dashboard de Saldo */
+        .header-card { background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%); padding: 25px; border-radius: 25px; border: 1px solid #334155; text-align: center; margin-bottom: 20px; box-shadow: 0 10px 20px rgba(0,0,0,0.3); }
+        .total-label { font-size: 12px; text-transform: uppercase; letter-spacing: 2px; color: #94a3b8; }
+        .total-val { font-size: 36px; font-weight: bold; margin: 10px 0; color: #ffffff; }
+        
+        .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 20px; }
+        .mini-card { background: #1e293b; padding: 15px; border-radius: 15px; text-align: center; border: 1px solid #334155; }
+        
+        /* Entradas e Saídas */
+        input { width: 100%; padding: 15px; margin-bottom: 15px; border-radius: 12px; border: 1px solid #334155; background: #020617; color: white; font-size: 16px; box-sizing: border-box; outline: none; }
+        input:focus { border-color: #3b82f6; }
+        
+        .btn-box { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        button { padding: 18px; border-radius: 12px; border: none; font-weight: bold; font-size: 14px; color: white; cursor: pointer; transition: 0.2s; }
+        button:active { transform: scale(0.95); }
+        .btn-in { background: #10b981; }
+        .btn-out { background: #ef4444; }
+        
+        /* Histórico */
+        .history { margin-top: 30px; }
+        .history-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; }
+        .clear-btn { background: none; color: #ef4444; border: 1px solid #ef4444; padding: 5px 10px; font-size: 10px; border-radius: 5px; }
+        
+        .item { background: #1e293b; padding: 15px; border-radius: 12px; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; border-left: 5px solid #334155; }
+        .item.in { border-left-color: #10b981; }
+        .item.out { border-left-color: #ef4444; }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <div class="header-card">
+            <div class="total-label">Saldo em Conta</div>
+            <div id="res-total" class="total-val">R$ 0,00</div>
+        </div>
+
+        <div class="row">
+            <div class="mini-card">
+                <div class="total-label" style="color:#10b981">Entradas</div>
+                <div id="res-in" style="font-weight:bold; color:#10b981">R$ 0,00</div>
+            </div>
+            <div class="mini-card">
+                <div class="total-label" style="color:#ef4444">Saídas</div>
+                <div id="res-out" style="font-weight:bold; color:#ef4444">R$ 0,00</div>
+            </div>
+        </div>
+
+        <div style="background:#1e293b; padding:20px; border-radius:20px;">
+            <input type="text" id="desc" placeholder="O que você comprou/ganhou?">
+            <input type="number" id="valor" placeholder="Valor R$ 0,00" step="0.01">
+            <div class="btn-box">
+                <button class="btn-in" onclick="add('in')">＋ ENTRADA</button>
+                <button class="btn-out" onclick="add('out')">－ SAÍDA</button>
+            </div>
+        </div>
+
+        <div class="history">
+            <div class="history-top">
+                <span class="total-label">Movimentações</span>
+                <button class="clear-btn" onclick="limparTudo()">LIMPAR TUDO</button>
+            </div>
+            <div id="lista"></div>
+        </div>
+    </div>
+
+    <script>
+        // Carregar dados salvos
+        let dados = JSON.parse(localStorage.getItem('app_financas_v6')) || [];
+
+        function add(tipo) {
+            const desc = document.getElementById('desc').value;
+            const valor = document.getElementById('valor').value;
+
+            if (!desc || !valor) {
+                alert("Preencha os dados!");
+                return;
+            }
+
+            const transacao = {
+                id: Date.now(),
+                desc: desc,
+                valor: parseFloat(valor),
+                tipo: tipo
+            };
+
+            dados.push(transacao);
+            document.getElementById('desc').value = '';
+            document.getElementById('valor').value = '';
+            atualizar();
+        }
+
+        function limparTudo() {
+            if (confirm("Tem certeza que deseja apagar todo o histórico?")) {
+                dados = [];
+                atualizar();
+            }
+        }
+
+        function atualizar() {
+            const lista = document.getElementById('lista');
+            lista.innerHTML = '';
+            
+            let totalIn = 0;
+            let totalOut = 0;
+
+            // Criar lista invertida (novo no topo)
+            [...dados].reverse().forEach(item => {
+                if(item.tipo === 'in') totalIn += item.valor;
+                else totalOut += item.valor;
+
+                const div = document.createElement('div');
+                div.className = `item ${item.tipo}`;
+                div.innerHTML = `
+                    <div>
+                        <b>${item.desc}</b><br>
+                        <small style="color:#64748b; font-size:10px">${new Date(item.id).toLocaleDateString()}</small>
+                    </div>
+                    <span style="font-weight:bold; color:${item.tipo === 'in' ? '#10b981' : '#ef4444'}">
+                        ${item.tipo === 'in' ? '+' : '-'} R$ ${item.valor.toFixed(2)}
+                    </span>
+                `;
+                lista.appendChild(div);
+            });
+
+            document.getElementById('res-in').innerText = "R$ " + totalIn.toFixed(2);
+            document.getElementById('res-out').innerText = "R$ " + totalOut.toFixed(2);
+            document.getElementById('res-total').innerText = "R$ " + (totalIn - totalOut).toFixed(2);
+
+            // Salvar no celular
+            localStorage.setItem('app_financas_v6', JSON.stringify(dados));
+        }
+
+        // Rodar ao abrir
+        atualizar();
+    </script>
+</body>
+</html>
